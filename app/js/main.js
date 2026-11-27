@@ -4,10 +4,9 @@
     'use strict';
 
     var IS_TV = typeof tizen !== 'undefined';
-    var DAYS = ['söndag', 'måndag', 'tisdag', 'onsdag', 'torsdag', 'fredag', 'lördag'];
-    var DAYS_SHORT = ['sön', 'mån', 'tis', 'ons', 'tor', 'fre', 'lör'];
-    var MONTHS = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti',
-        'september', 'oktober', 'november', 'december'];
+    var DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    var DAYS_SHORT = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
     var KEY = { LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40, ENTER: 13, BACK: 10009, ESC: 27,
         RED: 403, GREEN: 404, YELLOW: 405, BLUE: 406 };
 
@@ -44,7 +43,7 @@
         var y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
         return Math.ceil(((t - y0) / 86400000 + 1) / 7);
     }
-    // Background sky follows the sun: sunrise/sunset from the weather call, fallback 07:00/19:00.
+    // Background sky follows the sun: sunrise/sunset frin the weather call, fallback 07:00/19:00.
     var sun = { rise: 7 * 60, set: 19 * 60 };
     function hm(s) { return parseInt(s.slice(11, 13), 10) * 60 + parseInt(s.slice(14, 16), 10); }
     function updateSky(d) {
@@ -65,23 +64,22 @@
             renderHolidays();
         }
         lastHour = d.getHours();
-        $('time').textContent = pad(d.getHours()) + ':' + pad(d.getMinutes());
-        $('date').textContent = DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] +
-            ' · vecka ' + isoWeek(d);
+        $('time').textContent = (d.getHours() % 12 || 12) + ':' + pad(d.getMinutes()) + (d.getHours() < 12 ? ' AM' : ' PM');
+        $('date').textContent = DAYS[d.getDay()] + ', ' + MONTHS[d.getMonth()] + ' ' + d.getDate();
     }
 
     // ---------- weather (Open-Meteo, no key) ----------
     function wmo(code) {
-        if (code === 0) return 'Klart';
-        if (code <= 2) return 'Halvklart';
-        if (code === 3) return 'Mulet';
-        if (code <= 48) return 'Dimma';
-        if (code <= 57) return 'Duggregn';
-        if (code <= 67) return 'Regn';
-        if (code <= 77) return 'Snö';
-        if (code <= 82) return 'Regnskurar';
-        if (code <= 86) return 'Snöbyar';
-        return 'Åska';
+        if (code === 0) return 'Clear';
+        if (code <= 2) return 'Partly cloudy';
+        if (code === 3) return 'Cloudy';
+        if (code <= 48) return 'Fog';
+        if (code <= 57) return 'Drizzle';
+        if (code <= 67) return 'Rain';
+        if (code <= 77) return 'Snow';
+        if (code <= 82) return 'Rainskurar';
+        if (code <= 86) return 'Snowbyar';
+        return 'Thunderstorms';
     }
     // Inline SVG weather icons (64x64 grid). night = moon instead of sun for clear/partly cloudy.
     var CLOUD = '<path d="M19 47h27a11 11 0 0 0 1-22 15 15 0 0 0-28-3 12 12 0 0 0 0 25z" fill="#dfe6ee"/>';
@@ -122,30 +120,30 @@
         var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + L.lat + '&longitude=' + L.lon +
             '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m' +
             '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset' +
-            '&wind_speed_unit=ms&timezone=auto&forecast_days=5';
+            '&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=5';
         get(url, function (err, w) {
-            if (err) return status('Väder: ' + err.message);
+            if (err) return status('Weather: ' + err.message);
             var c = w.current, dl = w.daily;
             sun = { rise: hm(dl.sunrise[0]), set: hm(dl.sunset[0]) };
             updateSky(new Date());
             var night = document.body.getAttribute('data-sky') === 'night';
             $('weatherNow').innerHTML = wIcon(c.weather_code, night) +
-                '<div class="temp">' + Math.round(c.temperature_2m) + '°</div>' +
+                '<div class="temp">' + Math.round(c.temperature_2m) + '°F</div>' +
                 '<div class="wdesc">' + esc(wmo(c.weather_code)) + '<br>' +
-                '<small>Känns som ' + Math.round(c.apparent_temperature) + '° · vind ' +
-                Math.round(c.wind_speed_10m) + ' m/s</small><br>' +
+                '<small>Feels like ' + Math.round(c.apparent_temperature) + '°F · wind ' +
+                Math.round(c.wind_speed_10m) + ' mph</small><br>' +
                 '<small>' + esc(L.name) + ' · ' + Math.floor((sun.set - sun.rise) / 60) + ' h ' +
-                pad((sun.set - sun.rise) % 60) + ' min dagsljus</small><br>' +
-                '<small class="sun">Soluppgång <b>' + esc(dl.sunrise[0].slice(11)) + '</b> · Solnedgång <b>' +
+                pad((sun.set - sun.rise) % 60) + ' min daylight</small><br>' +
+                '<small class="sun">Sunrise <b>' + esc(dl.sunrise[0].slice(11)) + '</b> · Sunset <b>' +
                 esc(dl.sunset[0].slice(11)) + '</b></small></div>';
             var html = '';
             for (var i = 0; i < dl.time.length; i++) {
-                var day = i === 0 ? 'idag' : DAYS_SHORT[new Date(dl.time[i] + 'T12:00').getDay()];
+                var day = i === 0 ? 'Today' : DAYS_SHORT[new Date(dl.time[i] + 'T12:00').getDay()];
                 html += '<div class="fday"><div class="fname">' + day + '</div>' + wIcon(dl.weather_code[i], false) +
                     '<div class="fdesc">' + esc(wmo(dl.weather_code[i])) + '</div>' +
-                    '<div class="ftemp">' + Math.round(dl.temperature_2m_max[i]) + '° <span>' +
-                    Math.round(dl.temperature_2m_min[i]) + '°</span></div>' +
-                    '<div class="frain">' + (dl.precipitation_probability_max[i] || 0) + '% regn</div>' +
+                    '<div class="ftemp">' + Math.round(dl.temperature_2m_max[i]) + '°F <span>' +
+                    Math.round(dl.temperature_2m_min[i]) + '°F</span></div>' +
+                    '<div class="frain">' + (dl.precipitation_probability_max[i] || 0) + '% rain</div>' +
                     '<div class="fsun">' + esc(dl.sunrise[i].slice(11)) + '–' + esc(dl.sunset[i].slice(11)) + '</div></div>';
             }
             $('forecast').innerHTML = html;
@@ -199,7 +197,7 @@
             var now = new Date();
             var active = msgs.filter(function (m) {
                 var p = m.publish || {};
-                return (!p.from || new Date(p.from) <= now) && (!p.upto || new Date(p.upto) >= now);
+                return (!p.frin || new Date(p.from) <= now) && (!p.upto || new Date(p.upto) >= now);
             }).sort(function (a, b) {
                 return ((b.priority && b.priority.importance_level) || 0) - ((a.priority && a.priority.importance_level) || 0);
             }).slice(0, cfg.max);
@@ -280,7 +278,7 @@
             '<div class="el-foot">' +
             (best !== undefined ? 'Billigast kvar ' + pad(best) + '–' + pad((best + 1) % 24) + ' (' + Math.round(hours[best]) + ') · ' : '') +
             'snitt ' + Math.round(avg) + ' · ' + Math.round(min) + '–' + Math.round(max) +
-            (tAvg !== null ? ' · imorgon ' + Math.round(tAvg) : '') +
+            (tAvg !== null ? ' · Tomorrow ' + Math.round(tAvg) : '') +
             (cfg.vat ? ' · inkl. moms' : '') + '</div>';
     }
 
@@ -291,10 +289,10 @@
         var now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         var list = HOLIDAYS.between(today, new Date(today.getFullYear(), today.getMonth(), today.getDate() + (cfg.daysAhead || 120)), cfg.countries)
             .slice(0, cfg.max);
-        if (!list.length) { $('holidays').innerHTML = '<li class="muted">Inga helgdagar snart</li>'; return; }
+        if (!list.length) { $('holidays').innerHTML = '<li class="muted">No upcoming holidays</li>'; return; }
         $('holidays').innerHTML = list.map(function (h) {
             var days = Math.round((h.date - today) / 86400000);
-            var when = days === 0 ? 'idag' : days === 1 ? 'imorgon' : 'om ' + days + ' d';
+            var when = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : 'in ' + days + ' d';
             return '<li' + (days === 0 ? ' class="today"' : '') + '><span class="flag ' + h.country.toLowerCase() + '">' + h.country + '</span>' +
                 '<span class="dest">' + esc(h.name) + (h.note ? ' <small>(' + esc(h.note) + ')</small>' : '') + '</span>' +
                 '<span class="when">' + DAYS_SHORT[h.date.getDay()] + ' ' + h.date.getDate() + '/' + (h.date.getMonth() + 1) +
@@ -354,7 +352,7 @@
     // Rate ids are MARKET-FROM-TO: SWE-SEK-EUR = SEK per EUR when FOREX sells EUR,
     // SWE-EUR-SEK = EUR per SEK when FOREX buys EUR back.
     function forexRate(from, to, cb) {
-        var url = 'https://api.forex.se/currency/exchangeRates/SWE-' + from + '-' + to + '/exchange/1.000000';
+        var url = 'https://api.forex.se/currency/exchangeRates/SWE-' + frin + '-' + to + '/exchange/1.000000';
         function parse(err, r) { var rate = !err && r && r.data && r.data.attributes && r.data.attributes.rate; return rate > 0 ? rate : null; }
         get(url, function (err, r) {
             var rate = parse(err, r);
@@ -451,7 +449,7 @@
         (CONFIG.lunch || []).forEach(function (l, i) {
             html += '<div class="card mini lunch"><h2>Lunch · ' + esc(l.name) + '</h2><div id="lunch' + i + '" class="lunch-body muted">…</div></div>';
         });
-        if (CONFIG.air !== false) html += '<div class="card mini air"><h2>Luft &amp; pollen</h2><div id="air" class="air-body muted">…</div></div>';
+        if (CONFIG.air !== false) html += '<div class="card mini air"><h2>Air quality</h2><div id="air" class="air-body muted">…</div></div>';
         box.innerHTML = html;
         row.parentNode.insertBefore(box, row.nextSibling);
     }
@@ -626,41 +624,23 @@
     }
 
     // EAQI bands -> label/class; pollen grains/m³ -> level (tree pollen tolerates more than grass/weeds).
-    function aqiBand(v) {
-        var b = [[20, 'Bra luft', 'good'], [40, 'Ganska bra luft', 'fair'], [60, 'Måttlig luft', 'moderate'],
-            [80, 'Dålig luft', 'poor'], [100, 'Mycket dålig luft', 'bad']];
-        for (var i = 0; i < b.length; i++) if (v <= b[i][0]) return b[i];
-        return [999, 'Extremt dålig luft', 'bad'];
-    }
-    var POLLEN = [['birch_pollen', 'Björk', 100], ['alder_pollen', 'Al', 100], ['grass_pollen', 'Gräs', 50], ['mugwort_pollen', 'Gråbo', 50]];
     function loadAir() {
         if (!$('air')) return;
         var L = CONFIG.location;
-        get('https://air-quality-api.open-meteo.com/v1/air-quality?latitude=' + L.lat + '&longitude=' + L.lon +
-            '&current=european_aqi&hourly=' + POLLEN.map(function (p) { return p[0]; }).join(',') +
-            '&forecast_days=1&timezone=auto', function (err, r) {
-            var el = $('air');
-            if (err || !r || !r.current) { el.className = 'air-body muted'; el.textContent = 'Kunde inte hämta luftkvalitet'; return; }
-            var aqi = Math.round(r.current.european_aqi), band = aqiBand(aqi), chips = '';
-            POLLEN.forEach(function (p) {
-                var max = Math.max.apply(null, (r.hourly[p[0]] || [0]).map(function (x) { return x || 0; }));
-                if (max < 1) return;
-                var lvl = max >= p[2] ? ['Hög', 'high'] : max >= 10 ? ['Måttlig', 'mid'] : ['Låg', 'low'];
-                chips += '<span class="chip ' + lvl[1] + '">' + p[1] + ' · ' + lvl[0] + '</span>';
-            });
-            el.className = 'air-body';
-            el.innerHTML = '<div class="aqi ' + band[2] + '"><span class="aqi-num">' + aqi + '</span><span class="aqi-txt">' + band[1] +
-                '<small>Europeiskt luftindex</small></span></div>' +
-                '<div class="pollen">' + (chips || '<span class="chip none">Inget pollen i luften idag</span>') + '</div>';
+        get('https://air-quality-api.open-meteo.com/v1/air-quality?latitude=' + L.lat + '&longitude=' + L.lon + '&current=us_aqi', function (err,r) {
+            if (err || !r || !r.current || r.current.us_aqi == null) { $('air').textContent = 'Air quality unavailable'; return; }
+            var n = Math.round(r.current.us_aqi);
+            $('air').textContent = 'US AQI ' + n + ' · ' + (n <= 50 ? 'Good' : n <= 100 ? 'Moderate' : n <= 150 ? 'Unhealthy for sensitive groups' : n <= 200 ? 'Unhealthy' : n <= 300 ? 'Very unhealthy' : 'Hazardous');
         });
     }
 
     // ---------- news (RSS) ----------
-    // Under TizenBrew the page is served from 127.0.0.1 and RSS feeds lack CORS headers,
+    // Under TizenBrew the page is served frin 127.0.0.1 and RSS feeds lack CORS headers,
     // so fall back to the module's local proxy (service.js).
     var SERVICE = 'http://127.0.0.1:8092';
     var PROXY = SERVICE + '/proxy?url=';
     function loadNews() {
+        if (!CONFIG.newsFeed) return;
         get(CONFIG.newsFeed, function (err, xml) {
             if (err || !xml) return get(PROXY + encodeURIComponent(CONFIG.newsFeed), renderNews, true);
             renderNews(null, xml);
@@ -688,10 +668,10 @@
 
     // ---------- apps ----------
     var installed = null; // appId -> app info (TV only)
-    var installedComplete = false; // true when the list came from the Tizen API, not manifest files
+    var installedComplete = false; // true when the list came frin the Tizen API, not manifest files
     var appsError = '';
 
-    // tvOS-style tile: coloured rounded icon (brand bg/fg from config, else a hue derived from the
+    // tvOS-style tile: coloured rounded icon (brand bg/fg frin config, else a hue derived frin the
     // name) with the TV's icon or a name wordmark, label underneath.
     function tileColors(name, bg, fg) {
         if (bg) return { bg: bg, fg: fg || '#fff' };
@@ -718,18 +698,24 @@
     function renderFavorites() {
         var box = $('favorites');
         box.innerHTML = '';
-        CONFIG.favorites.forEach(function (f) {
-            var info = installed && installed[f.appId];
-            if (installedComplete && !info && !f.module) return; // not installed on this TV
-            box.appendChild(tile(f.name, f.appId, info && info.iconPath, f.module, f.bg, f.fg));
+        if (!installed) return;
+        var names = ['Netflix','Prime Video','Disney+','YouTube','Hulu','HBO Max','Max','Peacock TV','Peacock','Paramount+','YouTube TV','Apple TV','STARZ'];
+        var used = {};
+        names.forEach(function (name) {
+            Object.keys(installed).some(function (id) {
+                var a = installed[id];
+                if (!used[id] && a.name.toLowerCase() === name.toLowerCase()) {
+                    box.appendChild(tile(a.name, id, a.iconPath)); used[id] = true; return true;
+                }
+                return false;
+            });
         });
     }
-
     function renderAllApps() {
         var box = $('allApps');
         box.innerHTML = '';
         if (!installed) {
-            box.innerHTML = '<div class="muted">' + (appsError ? 'Kunde inte läsa applistan: ' + esc(appsError) : 'Applista finns bara på TV:n') + '</div>';
+            box.innerHTML = '<div class="muted">' + (appsError ? 'Could not load apps: ' + esc(appsError) : 'Apps available on TV only') + '</div>';
             return;
         }
         // getAppsInfo also returns widgets/services/internal parts (many just named "App"). User-facing
@@ -786,9 +772,9 @@
     }
 
     function launchViaService(appId) {
-        status('Startar ' + appId + '…');
+        status('Launching ' + appId + '…');
         svc('/launch?id=' + encodeURIComponent(appId), function (err) {
-            status(err ? 'Kunde inte starta ' + appId + ': ' + err.message : '');
+            status(err ? 'Could not launch ' + appId + ': ' + err.message : '');
         });
     }
 
@@ -836,7 +822,7 @@
                 clearTimeout(timer);
                 done = true;
                 chosen = m;
-                status('Startar ' + (m.appName || m.name) + '…');
+                status('Launching ' + (m.appName || m.name) + '…');
                 ws.send(JSON.stringify({ type: TB.LaunchModule, payload: m }));
                 // Like TizenBrew: modules evaluated on document start navigate once the service confirms.
                 if (!m.evaluateScriptOnDocumentStart) setTimeout(function () { location.href = m.appPath; }, 300);
@@ -895,27 +881,23 @@
         search: '<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>',
         music: '<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>'
     };
-    // Commit the page's scripts were loaded from (index.html loader pins them to the latest one).
+    // Commit the page's scripts were loaded frin (index.html loader pins them to the latest one).
     function codeVersion() {
         var s = document.querySelector('script[src*="main.js"]'), m = s && /@([0-9a-f]{7})/.exec(s.src);
-        return m ? m[1] : 'lokal';
+        return m ? m[1] : 'local';
     }
     function reloadDash() {
-        status('Laddar om…');
+        status('Reloading…');
         setTimeout(function () { location.reload(); }, 100);
     }
     function setupDrawer() {
-        var favSection = $('favorites').parentNode, drawer = $('allAppsSection');
-        var favTitle = document.createElement('h2');
-        favTitle.className = 'section-title';
-        favTitle.innerHTML = 'Favoriter <span class="hint">OK = starta · Tillbaka = stäng</span>';
-        drawer.insertBefore($('favorites'), drawer.firstChild);
-        drawer.insertBefore(favTitle, drawer.firstChild);
-        favSection.className = 'launcher-bar';
-        favSection.innerHTML = '<div class="launcher focusable" tabindex="0" data-app="' + LAUNCHER + '">' + ICONS.apps + 'Appar</div>' +
-            '<div class="launcher focusable" tabindex="0" data-app="' + RELOAD + '">' + ICONS.reload + 'Uppdatera</div>' +
-            hook('buttons').join('');
-        drawer.className = 'drawer hidden';
+        var section = $('favorites').parentNode;
+        var bar = document.createElement('div');
+        bar.className = 'launcher-bar';
+        bar.innerHTML = '<div class="launcher focusable" tabindex="0" data-app="' + LAUNCHER + '">' + ICONS.apps + 'All apps</div>' +
+            '<div class="launcher focusable" tabindex="0" data-app="' + RELOAD + '">' + ICONS.reload + 'Reload</div>';
+        section.appendChild(bar);
+        $('allAppsSection').className = 'drawer hidden';
     }
     function drawerOpen() { return $('allAppsSection').className.indexOf('hidden') < 0; }
     function toggleAllApps() {
@@ -933,7 +915,7 @@
         }
     }
 
-    function refreshAll() { status('Uppdaterar…'); loadWeather(); loadDepartures(); loadDisruptions(); loadElpris(); renderHolidays(); loadWarnings(); loadRates(); loadNews(); loadLunch(); loadAir(); showNet(); setTimeout(status, 2000); }
+    function refreshAll() { status('Refreshing…'); loadWeather(); loadDepartures(); loadDisruptions(); loadElpris(); renderHolidays(); loadWarnings(); loadRates(); loadNews(); loadLunch(); loadAir(); showNet(); setTimeout(status, 2000); }
 
     document.addEventListener('keydown', function (e) {
         switch (e.keyCode) {
@@ -969,7 +951,7 @@
             var data = new tizen.ApplicationControlData('module',
                 [JSON.stringify({ moduleType: pkg.slice(0, i), moduleName: pkg.slice(i + 1), args: args || '' })]);
             var ac = new tizen.ApplicationControl('http://tizen.org/appcontrol/operation/default', null, null, null, [data]);
-            status('Startar TizenBrew…');
+            status('Launching TizenBrew…');
             tizen.application.launchAppControl(ac, CONFIG.tizenBrewAppId, function () { status(''); },
                 function (e) { fail(e.message); });
         } catch (e) { fail(e.message); }
@@ -990,7 +972,7 @@
         else if (mod) launchModule(mod, el.getAttribute('data-app'));
         else launch(el.getAttribute('data-app'));
     }
-    // Re-pull fresh data when returning from another app.
+    // Re-pull fresh data when returning frin another app.
     document.addEventListener('visibilitychange', function () { if (!document.hidden) { refreshAll(); loadApps(); } });
     window.addEventListener('online', showNet);
     window.addEventListener('offline', showNet);
