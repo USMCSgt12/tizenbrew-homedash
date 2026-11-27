@@ -43,7 +43,10 @@ var HOLIDAYS = (function () {
         ];
     }
 
-    var BY_COUNTRY = { SE: swedish }, extra = window.HOMEDASH_HOLIDAYS || {}, helpers = { d: d, addDays: addDays };
+    function american(y) {
+        return [[d(y,1,1),"New Year's Day"],[weekdayOnOrAfter(d(y,1,15),1),"Martin Luther King Jr. Day"],[weekdayOnOrAfter(d(y,2,15),1),"Presidents' Day"],[weekdayOnOrAfter(d(y,5,25),1),"Memorial Day"],[d(y,6,19),"Juneteenth"],[d(y,7,4),"Independence Day"],[weekdayOnOrAfter(d(y,9,1),1),"Labor Day"],[weekdayOnOrAfter(d(y,10,8),1),"Columbus Day"],[d(y,11,11),"Veterans Day"],[weekdayOnOrAfter(d(y,11,22),4),"Thanksgiving"],[d(y,12,25),"Christmas Day"]];
+    }
+    var BY_COUNTRY = { SE: swedish, US: american }, extra = window.HOMEDASH_HOLIDAYS || {}, helpers = { d: d, addDays: addDays };
     Object.keys(extra).forEach(function (c) { BY_COUNTRY[c] = function (y) { return extra[c](y, helpers); }; });
 
     function between(from, to, countries) {
