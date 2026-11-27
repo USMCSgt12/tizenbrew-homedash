@@ -251,3 +251,12 @@ footer { display: flex; justify-content: space-between; font-size: 14px; color: 
 .mart { position: relative; }
 .mart.ad:after { content: 'Reklam · ljud av'; position: absolute; left: 10px; top: 10px; padding: 4px 10px; border-radius: 10px;
     font-size: 14px; font-weight: 700; background: rgba(251, 191, 36, .92); color: #1a1300; }
+
+/* HomeDash USA: prioritize streaming tiles. */
+#elpris, #warnings, #departuresCard, #newsCard { display:none !important; }
+#time { font-size:100px; letter-spacing:-4px; }
+#forecastCard { flex:1; }
+#favorites .app { width:175px; margin-right:18px; margin-bottom:12px; }
+#favorites .app .icon { width:175px; height:95px; }
+#favorites .app img { max-height:65px; }
+#favorites .aname { margin-top:5px; }
