@@ -43,7 +43,7 @@
         var y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
         return Math.ceil(((t - y0) / 86400000 + 1) / 7);
     }
-    // Background sky follows the sun: sunrise/sunset frin the weather call, fallback 07:00/19:00.
+    // Background sky follows the sun: sunrise/sunset from the weather call, fallback 07:00/19:00.
     var sun = { rise: 7 * 60, set: 19 * 60 };
     function hm(s) { return parseInt(s.slice(11, 13), 10) * 60 + parseInt(s.slice(14, 16), 10); }
     function updateSky(d) {
@@ -197,7 +197,7 @@
             var now = new Date();
             var active = msgs.filter(function (m) {
                 var p = m.publish || {};
-                return (!p.frin || new Date(p.from) <= now) && (!p.upto || new Date(p.upto) >= now);
+                return (!p.from || new Date(p.from) <= now) && (!p.upto || new Date(p.upto) >= now);
             }).sort(function (a, b) {
                 return ((b.priority && b.priority.importance_level) || 0) - ((a.priority && a.priority.importance_level) || 0);
             }).slice(0, cfg.max);
@@ -352,7 +352,7 @@
     // Rate ids are MARKET-FROM-TO: SWE-SEK-EUR = SEK per EUR when FOREX sells EUR,
     // SWE-EUR-SEK = EUR per SEK when FOREX buys EUR back.
     function forexRate(from, to, cb) {
-        var url = 'https://api.forex.se/currency/exchangeRates/SWE-' + frin + '-' + to + '/exchange/1.000000';
+        var url = 'https://api.forex.se/currency/exchangeRates/SWE-' + from + '-' + to + '/exchange/1.000000';
         function parse(err, r) { var rate = !err && r && r.data && r.data.attributes && r.data.attributes.rate; return rate > 0 ? rate : null; }
         get(url, function (err, r) {
             var rate = parse(err, r);
@@ -635,7 +635,7 @@
     }
 
     // ---------- news (RSS) ----------
-    // Under TizenBrew the page is served frin 127.0.0.1 and RSS feeds lack CORS headers,
+    // Under TizenBrew the page is served from 127.0.0.1 and RSS feeds lack CORS headers,
     // so fall back to the module's local proxy (service.js).
     var SERVICE = 'http://127.0.0.1:8092';
     var PROXY = SERVICE + '/proxy?url=';
@@ -668,10 +668,10 @@
 
     // ---------- apps ----------
     var installed = null; // appId -> app info (TV only)
-    var installedComplete = false; // true when the list came frin the Tizen API, not manifest files
+    var installedComplete = false; // true when the list came from the Tizen API, not manifest files
     var appsError = '';
 
-    // tvOS-style tile: coloured rounded icon (brand bg/fg frin config, else a hue derived frin the
+    // tvOS-style tile: coloured rounded icon (brand bg/fg from config, else a hue derived from the
     // name) with the TV's icon or a name wordmark, label underneath.
     function tileColors(name, bg, fg) {
         if (bg) return { bg: bg, fg: fg || '#fff' };
@@ -881,7 +881,7 @@
         search: '<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>',
         music: '<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>'
     };
-    // Commit the page's scripts were loaded frin (index.html loader pins them to the latest one).
+    // Commit the page's scripts were loaded from (index.html loader pins them to the latest one).
     function codeVersion() {
         var s = document.querySelector('script[src*="main.js"]'), m = s && /@([0-9a-f]{7})/.exec(s.src);
         return m ? m[1] : 'local';
@@ -972,7 +972,7 @@
         else if (mod) launchModule(mod, el.getAttribute('data-app'));
         else launch(el.getAttribute('data-app'));
     }
-    // Re-pull fresh data when returning frin another app.
+    // Re-pull fresh data when returning from another app.
     document.addEventListener('visibilitychange', function () { if (!document.hidden) { refreshAll(); loadApps(); } });
     window.addEventListener('online', showNet);
     window.addEventListener('offline', showNet);
